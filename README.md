@@ -24,6 +24,7 @@ while using only **~30 CPU threads**, which is sufficient for stress testing a
 > to match the inference framework.
 
 
+
 ## Features
 
 - Replay anonymous traces and construct prompts based on block hashes
@@ -89,7 +90,7 @@ path/to/your/repo/target/release/client
 # Init vLLM as target
 vllm serve /path/to/Qwen2.5-7B-Instruct --port 8080
 
-# Now init trace-replayer
+# Now init trace-replayer (works with Qwen2, Qwen2.5, Qwen3.x)
 path/to/your/repo/target/release/client \
   --tokenizer /path/to/Qwen2.5-7B-Instruct/tokenizer.json \
   --tokenizer-config /path/to/Qwen2.5-7B-Instruct/tokenizer_config.json \

@@ -9,7 +9,7 @@ This document describes all command-line arguments supported by **Trace-Replayer
 | Argument             | Type             | Description                                                                                              |
 | -------------------- | ---------------- | -------------------------------------------------------------------------------------------------------- |
 | `--tokenizer`        | `String`         | Path to `tokenizer.json` used for tokenization.                                                          |
-| `--tokenizer-config` | `String`         | Path to `tokenizer_config.json`.                                                                         |
+| `--tokenizer-config` | `String`         | Path to `tokenizer_config.json`. Supported: **Qwen2**, **Qwen2.5**, **Qwen3.x**.                         |
 | `--endpoint`         | `String`         | Target HTTP endpoint. See **Supported APIs** for examples (e.g., TGI: `http://localhost:8000/generate`). |
 | `--api`, `-a`        | `String`         | LLM API type: `tgi`, `openai`, or `aibrix`.                                                              |
 | `--dataset`, `-d`    | `String`         | Dataset type: `bailian`, `mooncake`, `azure`.                                                            |

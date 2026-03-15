@@ -18,59 +18,51 @@ struct TokenSeparater {
 }
 
 impl TokenSeparater {
+    /// Find token id from added_tokens_decoder by content string.
+    /// added_tokens_decoder is a map: id (as string) -> { "content": "...", ... }
+    fn find_token_id(decoder: &serde_json::Map<String, Value>, content: &str) -> Option<u32> {
+        for (id_str, entry) in decoder {
+            let entry_content = entry.get("content")?.as_str()?;
+            if entry_content == content {
+                return id_str.parse().ok();
+            }
+        }
+        None
+    }
+
     pub fn new(path: &str) -> Self {
         let data = fs::read_to_string(path).expect("Failed to read tokenizer config file");
         let config_json: Value =
             serde_json::from_str(&data).expect("Failed to parse tokenizer config file as JSON");
 
-        if let Some(class) = config_json.get("tokenizer_class") {
-            if class.as_str() == Some("Qwen2Tokenizer") {
-                assert_eq!(
-                    config_json
-                        .get("added_tokens_decoder")
-                        .unwrap()
-                        .get("151643")
-                        .unwrap()
-                        .get("content")
-                        .unwrap()
-                        .as_str()
-                        .unwrap(),
-                    "<|endoftext|>"
-                );
-                assert_eq!(
-                    config_json
-                        .get("added_tokens_decoder")
-                        .unwrap()
-                        .get("151644")
-                        .unwrap()
-                        .get("content")
-                        .unwrap()
-                        .as_str()
-                        .unwrap(),
-                    "<|im_start|>"
-                );
-                assert_eq!(
-                    config_json
-                        .get("added_tokens_decoder")
-                        .unwrap()
-                        .get("151645")
-                        .unwrap()
-                        .get("content")
-                        .unwrap()
-                        .as_str()
-                        .unwrap(),
-                    "<|im_end|>"
-                );
-                return TokenSeparater {
-                    bos_token: (151644, "<|im_start|>".to_owned()),
-                    eos_token: (151645, "<|im_end|>".to_owned()),
-                    pad_token: (151643, "<|endoftext|>".to_owned()),
-                };
-            } else {
-                unimplemented!("Currently support Qwen2/Qwen2.5 class model");
-            }
-        } else {
-            unimplemented!("Currently support Qwen2/Qwen2.5 class model");
+        let decoder = config_json
+            .get("added_tokens_decoder")
+            .and_then(Value::as_object);
+        let decoder = match decoder {
+            Some(d) => d,
+            None => panic!(
+                "tokenizer_config missing 'added_tokens_decoder'; \
+                 need Qwen2/Qwen2.5/Qwen3 tokenizer with <|im_start|>, <|im_end|>, <|endoftext|>"
+            ),
+        };
+
+        let pad_id = Self::find_token_id(decoder, "<|endoftext|>");
+        let bos_id = Self::find_token_id(decoder, "<|im_start|>");
+        let eos_id = Self::find_token_id(decoder, "<|im_end|>");
+
+        match (pad_id, bos_id, eos_id) {
+            (Some(pad), Some(bos), Some(eos)) => TokenSeparater {
+                pad_token: (pad, "<|endoftext|>".to_owned()),
+                bos_token: (bos, "<|im_start|>".to_owned()),
+                eos_token: (eos, "<|im_end|>".to_owned()),
+            },
+            _ => panic!(
+                "tokenizer_config must define tokens by content: \
+                 <|endoftext|> (pad), <|im_start|> (bos), <|im_end|> (eos). \
+                 Found pad={:?}, bos={:?}, eos={:?}. \
+                 Supported: Qwen2Tokenizer, Qwen2.5, Qwen3, etc.",
+                pad_id, bos_id, eos_id
+            ),
         }
     }
 }
